@@ -1,0 +1,44 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"sync/atomic"
+)
+
+type apiConfig struct {
+	fileServerHits atomic.Int32
+}
+
+type chirp struct {
+	Body string `json:"body"`
+}
+
+type errorMessage struct {
+	Error string `json:"error"`
+}
+
+type validJSON struct {
+	Valid bool `json:"valid"`
+}
+
+const chirpLength = 140
+
+func main() {
+	mux := http.NewServeMux()
+	apiCfg := &apiConfig{
+		fileServerHits: atomic.Int32{},
+	}
+	fileServer := http.FileServer(http.Dir("."))
+	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app/", fileServer)))
+	mux.HandleFunc("GET /api/healthz", handlerHealth)
+	mux.HandleFunc("GET /admin/metrics", apiCfg.handlerMetrics)
+	mux.HandleFunc("POST /admin/reset", apiCfg.handlerReset)
+	mux.HandleFunc("POST /api/validate_chirp", handlerValidateChirp)
+	server := &http.Server{
+		Addr:    ":8080",
+		Handler: mux,
+	}
+	log.Printf("HTTP Server is attempting to run, point your client to http://localhost:8080 if all things go smoothly!")
+	log.Fatal(server.ListenAndServe())
+}
