@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
+	"strings"
 )
 
 func handlerHealth(w http.ResponseWriter, req *http.Request) {
@@ -46,7 +48,7 @@ func handlerValidateChirp(w http.ResponseWriter, req *http.Request) {
 	if len(chirp.Body) > chirpLength {
 		respondWithJSON(w, http.StatusBadRequest, errorMessage{Error: "Chirp is too long"})
 	} else {
-		respondWithJSON(w, http.StatusOK, validJSON{Valid: true})
+		respondWithJSON(w, http.StatusOK, CleanChirp{Body: cleanProfanity(chirp.Body)})
 	}
 }
 
@@ -70,4 +72,18 @@ func respondWithJSON(w http.ResponseWriter, code int, payload any) {
 		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
 	}
 	w.Write(dat)
+}
+
+func cleanProfanity(body string) string {
+	blacklist := []string{"kerfuffle", "sharbert", "fornax"}
+	words := strings.Fields(body)
+	cleaned := []string{}
+	for _, word := range words {
+		if slices.Contains(blacklist, strings.ToLower(word)) {
+			cleaned = append(cleaned, "****")
+			continue
+		}
+		cleaned = append(cleaned, word)
+	}
+	return strings.Join(cleaned, " ")
 }

@@ -18,8 +18,8 @@ type errorMessage struct {
 	Error string `json:"error"`
 }
 
-type validJSON struct {
-	Valid bool `json:"valid"`
+type CleanChirp struct {
+	Body string `json:"cleaned_body"`
 }
 
 const chirpLength = 140
