@@ -1,13 +1,20 @@
 package main
 
 import (
+	"database/sql"
 	"log"
 	"net/http"
+	"os"
 	"sync/atomic"
+
+	"github.com/bistik/chirpy/internal/database"
+	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
 )
 
 type apiConfig struct {
 	fileServerHits atomic.Int32
+	dbQueries      *database.Queries
 }
 
 type chirp struct {
@@ -25,9 +32,17 @@ type CleanChirp struct {
 const chirpLength = 140
 
 func main() {
+	godotenv.Load()
+	dbUrl := os.Getenv("DB_URL")
+	db, err := sql.Open("postgres", dbUrl)
+	if err != nil {
+		log.Fatalf("Error connecting to database: %v", err)
+	}
+	dbQueries := database.New(db)
 	mux := http.NewServeMux()
 	apiCfg := &apiConfig{
 		fileServerHits: atomic.Int32{},
+		dbQueries:      dbQueries,
 	}
 	fileServer := http.FileServer(http.Dir("."))
 	mux.Handle("/app/", apiCfg.middlewareMetricsInc(http.StripPrefix("/app/", fileServer)))
