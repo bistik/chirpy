@@ -8,6 +8,9 @@
 
 ```
 DB_URL="postgres://postgres:postgres@localhost:5432/chirpy?sslmode=disable"
+
+# enable the /admin/reset (clears users table)
+PLATFORM="dev"
 ```
 
 `sslmode=disable` is not ideal for production/live environment

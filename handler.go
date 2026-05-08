@@ -1,9 +1,10 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
-	"io"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -28,28 +29,22 @@ func (cfg *apiConfig) handlerMetrics(w http.ResponseWriter, req *http.Request) {
 }
 
 func (cfg *apiConfig) handlerReset(w http.ResponseWriter, req *http.Request) {
+	if cfg.platform != "dev" {
+		log.Printf("We are not in debug mode, lets not do this operation!!")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusForbidden)
+		w.Write([]byte(http.StatusText(http.StatusForbidden)))
+		return
+	}
+	err := cfg.dbQueries.DeleteAllUsers(context.Background())
+	if err != nil {
+		log.Fatalf("Error deleting users: %v", err)
+	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	cfg.fileServerHits.Store(0)
 	hits := fmt.Sprintf("Hits: %d", cfg.fileServerHits.Load())
 	w.Write([]byte(hits))
-}
-
-func handlerValidateChirp(w http.ResponseWriter, req *http.Request) {
-	chirp := chirp{}
-	dat, err := io.ReadAll(req.Body)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Cannot read request body")
-	}
-	err = json.Unmarshal(dat, &chirp)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Cannot unmarshal request body")
-	}
-	if len(chirp.Body) > chirpLength {
-		respondWithJSON(w, http.StatusBadRequest, errorMessage{Error: "Chirp is too long"})
-	} else {
-		respondWithJSON(w, http.StatusOK, CleanChirp{Body: cleanProfanity(chirp.Body)})
-	}
 }
 
 func respondWithError(w http.ResponseWriter, code int, msg string) {
