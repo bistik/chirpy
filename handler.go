@@ -47,14 +47,17 @@ func (cfg *apiConfig) handlerReset(w http.ResponseWriter, req *http.Request) {
 	w.Write([]byte(hits))
 }
 
-func respondWithError(w http.ResponseWriter, code int, msg string) {
+func respondWithError(w http.ResponseWriter, code int, msg string, err error) {
+	log.Fatalf("%v", err)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
 	error := errorMessage{Error: msg}
 
 	dat, err := json.Marshal(error)
 	if err != nil {
-		dat, _ = json.Marshal(errorMessage{Error: "Something went wrong"})
+		log.Fatalf("%v", err)
+		w.Write([]byte(http.StatusText(http.StatusInternalServerError)))
+		return
 	}
 	w.Write(dat)
 }
@@ -64,7 +67,7 @@ func respondWithJSON(w http.ResponseWriter, code int, payload any) {
 	w.WriteHeader(code)
 	dat, err := json.Marshal(payload)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, "Something went wrong")
+		respondWithError(w, http.StatusInternalServerError, "Something went wrong", err)
 	}
 	w.Write(dat)
 }

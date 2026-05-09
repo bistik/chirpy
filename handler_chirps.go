@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"log"
 	"net/http"
 )
 
@@ -10,8 +9,7 @@ func (cfg *apiConfig) handlerChirps(w http.ResponseWriter, req *http.Request) {
 	chirps, err := cfg.dbQueries.GetChirps(context.Background())
 
 	if err != nil {
-		log.Fatalf("%v", err)
-		respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError))
+		respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
 	}
 
 	resChirps := []Chirp{}

@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func (cfg *apiConfig) handlerChirp(w http.ResponseWriter, req *http.Request) {
+func (cfg *apiConfig) handlerCreateChirp(w http.ResponseWriter, req *http.Request) {
 	type chirpReq struct {
 		Body   string    `json:"body"`
 		UserID uuid.UUID `json:"user_id"`
@@ -19,14 +19,12 @@ func (cfg *apiConfig) handlerChirp(w http.ResponseWriter, req *http.Request) {
 	cr := chirpReq{}
 	dat, err := io.ReadAll(req.Body)
 	if err != nil {
-		log.Fatalf("%v", err)
-		respondWithError(w, http.StatusInternalServerError, "Cannot read request body")
+		respondWithError(w, http.StatusInternalServerError, "Cannot read request body", err)
 		return
 	}
 	err = json.Unmarshal(dat, &cr)
 	if err != nil {
-		log.Fatalf("%v", err)
-		respondWithError(w, http.StatusInternalServerError, "Cannot unmarshal request body")
+		respondWithError(w, http.StatusInternalServerError, "Cannot unmarshal request body", err)
 		return
 	}
 	if len(cr.Body) > chirpLength {
@@ -40,8 +38,7 @@ func (cfg *apiConfig) handlerChirp(w http.ResponseWriter, req *http.Request) {
 		UserID: cr.UserID,
 	})
 	if err != nil {
-		log.Fatalf("%v", err)
-		respondWithError(w, http.StatusInternalServerError, "Cannot save chirp")
+		respondWithError(w, http.StatusInternalServerError, "Cannot save chirp", err)
 		return
 	}
 	respondWithJSON(w, http.StatusCreated, Chirp{
@@ -50,5 +47,27 @@ func (cfg *apiConfig) handlerChirp(w http.ResponseWriter, req *http.Request) {
 		UpdatedAt: chirpCreated.UpdatedAt,
 		Body:      chirpCreated.Body,
 		UserID:    chirpCreated.UserID,
+	})
+}
+
+func (cfg *apiConfig) handlerGetChirp(w http.ResponseWriter, req *http.Request) {
+	chirpId, err := uuid.Parse(req.PathValue("chirpID"))
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
+		return
+	}
+	chirp, err := cfg.dbQueries.GetChirp(context.Background(), chirpId)
+
+	if chirp == (database.Chirp{}) {
+		log.Printf("Chirp not found: %v", chirpId)
+		respondWithJSON(w, http.StatusNotFound, http.StatusText(http.StatusNotFound))
+		return
+	}
+	respondWithJSON(w, http.StatusOK, Chirp{
+		ID:        chirp.ID,
+		CreatedAt: chirp.CreatedAt,
+		UpdatedAt: chirp.UpdatedAt,
+		Body:      chirp.Body,
+		UserID:    chirp.UserID,
 	})
 }

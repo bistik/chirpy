@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"log"
 	"net/http"
 )
 
@@ -16,20 +15,17 @@ func (cfg *apiConfig) handlerUsers(w http.ResponseWriter, req *http.Request) {
 	u := user{}
 	dat, err := io.ReadAll(req.Body)
 	if err != nil {
-		log.Fatalf("%v", err)
-		respondWithError(w, http.StatusInternalServerError, "Cannot read request body")
+		respondWithError(w, http.StatusInternalServerError, "Cannot read request body", err)
 		return
 	}
 	err = json.Unmarshal(dat, &u)
 	if err != nil {
-		log.Fatalf("%v", err)
-		respondWithError(w, http.StatusInternalServerError, "Cannot unmarshal request body")
+		respondWithError(w, http.StatusInternalServerError, "Cannot unmarshal request body", err)
 		return
 	}
 	createdUser, err := cfg.dbQueries.CreateUser(context.Background(), u.Email)
 	if err != nil {
-		log.Fatalf("%v", err)
-		respondWithError(w, http.StatusInternalServerError, "Cannot save user to database")
+		respondWithError(w, http.StatusInternalServerError, "Cannot save user to database", err)
 		return
 	}
 
