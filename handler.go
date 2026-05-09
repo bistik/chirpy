@@ -68,6 +68,7 @@ func respondWithJSON(w http.ResponseWriter, code int, payload any) {
 	dat, err := json.Marshal(payload)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Something went wrong", err)
+		return
 	}
 	w.Write(dat)
 }

@@ -5,11 +5,15 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+
+	"github.com/bistik/chirpy/internal/auth"
+	"github.com/bistik/chirpy/internal/database"
 )
 
 func (cfg *apiConfig) handlerUsers(w http.ResponseWriter, req *http.Request) {
 	type user struct {
-		Email string `json:"email"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
 	}
 
 	u := user{}
@@ -23,7 +27,18 @@ func (cfg *apiConfig) handlerUsers(w http.ResponseWriter, req *http.Request) {
 		respondWithError(w, http.StatusInternalServerError, "Cannot unmarshal request body", err)
 		return
 	}
-	createdUser, err := cfg.dbQueries.CreateUser(context.Background(), u.Email)
+	if validateRequestBody(w, u.Email, u.Password) == false {
+		return
+	}
+	hashedPass, err := auth.HashPassword(u.Password)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Cannot hash password", err)
+		return
+	}
+	createdUser, err := cfg.dbQueries.CreateUser(context.Background(), database.CreateUserParams{
+		Email:          u.Email,
+		HashedPassword: hashedPass,
+	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Cannot save user to database", err)
 		return
@@ -35,4 +50,16 @@ func (cfg *apiConfig) handlerUsers(w http.ResponseWriter, req *http.Request) {
 		UpdatedAt: createdUser.UpdatedAt,
 		Email:     createdUser.Email,
 	})
+}
+
+func validateRequestBody(w http.ResponseWriter, email, password string) bool {
+	if password == "" {
+		respondWithJSON(w, http.StatusBadRequest, errorMessage{Error: "Missing password"})
+		return false
+	}
+	if email == "" {
+		respondWithJSON(w, http.StatusBadRequest, errorMessage{Error: "Missing email"})
+		return false
+	}
+	return true
 }
