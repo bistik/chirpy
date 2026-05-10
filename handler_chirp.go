@@ -7,16 +7,26 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/bistik/chirpy/internal/auth"
 	"github.com/bistik/chirpy/internal/database"
 	"github.com/google/uuid"
 )
 
 func (cfg *apiConfig) handlerCreateChirp(w http.ResponseWriter, req *http.Request) {
-	type chirpReq struct {
-		Body   string    `json:"body"`
-		UserID uuid.UUID `json:"user_id"`
+	type parameters struct {
+		Body string `json:"body"`
 	}
-	cr := chirpReq{}
+	token, err := auth.GetBearerToken(req.Header)
+	if err != nil {
+		respondWithJSON(w, http.StatusUnauthorized, errorMessage{Error: http.StatusText(http.StatusUnauthorized)})
+		return
+	}
+	userID, err := auth.ValidateJWT(token, cfg.secret)
+	if err != nil {
+		respondWithJSON(w, http.StatusUnauthorized, errorMessage{Error: http.StatusText(http.StatusUnauthorized)})
+		return
+	}
+	cr := parameters{}
 	dat, err := io.ReadAll(req.Body)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Cannot read request body", err)
@@ -35,7 +45,7 @@ func (cfg *apiConfig) handlerCreateChirp(w http.ResponseWriter, req *http.Reques
 	}
 	chirpCreated, err := cfg.dbQueries.CreateChirp(context.Background(), database.CreateChirpParams{
 		Body:   cr.Body,
-		UserID: cr.UserID,
+		UserID: userID,
 	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Cannot save chirp", err)

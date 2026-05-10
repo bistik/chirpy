@@ -7,29 +7,31 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/bistik/chirpy/internal/auth"
 	"github.com/bistik/chirpy/internal/database"
 )
 
 func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
-	type login struct {
-		Email    string `json:"email"`
-		Password string `json:"password"`
+	type parameters struct {
+		Email            string `json:"email"`
+		Password         string `json:"password"`
+		ExpiresInSeconds int    `json:"expires_in_seconds"`
 	}
 
-	creds := login{}
+	params := parameters{ExpiresInSeconds: 3600}
 	dat, err := io.ReadAll(req.Body)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Error reading request body", err)
 		return
 	}
-	err = json.Unmarshal(dat, &creds)
+	err = json.Unmarshal(dat, &params)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Error unmarshaling request body", err)
 		return
 	}
-	u, err := cfg.dbQueries.GetUserByEmail(context.Background(), creds.Email)
+	u, err := cfg.dbQueries.GetUserByEmail(context.Background(), params.Email)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			respondWithJSON(w, http.StatusUnauthorized, errorMessage{Error: "Invalid email/password"})
@@ -42,7 +44,7 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 		respondWithJSON(w, http.StatusUnauthorized, errorMessage{Error: "Invalid email/password"})
 		return
 	}
-	ok, err := auth.CheckPasswordHash(creds.Password, u.HashedPassword)
+	ok, err := auth.CheckPasswordHash(params.Password, u.HashedPassword)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
 		return
@@ -51,10 +53,16 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 		respondWithJSON(w, http.StatusUnauthorized, errorMessage{Error: "Invalid email/password"})
 		return
 	}
-	respondWithJSON(w, http.StatusOK, User{
+	token, err := auth.MakeJWT(u.ID, cfg.secret, time.Duration(params.ExpiresInSeconds)*time.Second)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
+		return
+	}
+	respondWithJSON(w, http.StatusOK, Token{
 		ID:        u.ID,
 		CreatedAt: u.CreatedAt,
 		UpdatedAt: u.UpdatedAt,
 		Email:     u.Email,
+		Token:     token,
 	})
 }
