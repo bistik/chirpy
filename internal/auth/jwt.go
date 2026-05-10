@@ -1,7 +1,10 @@
 package auth
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -51,4 +54,13 @@ func GetBearerToken(headers http.Header) (string, error) {
 		return "", ErrorInvalidHeaderToken
 	}
 	return tokenFields[1], nil
+}
+
+func MakeRefreshToken() string {
+	data := make([]byte, 32)
+	_, err := rand.Read(data)
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+	return hex.EncodeToString(data)
 }

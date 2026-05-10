@@ -48,7 +48,7 @@ func (cfg *apiConfig) handlerReset(w http.ResponseWriter, req *http.Request) {
 }
 
 func respondWithError(w http.ResponseWriter, code int, msg string, err error) {
-	log.Fatalf("%v", err)
+	log.Printf("%v", err)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
 	error := errorMessage{Error: msg}
