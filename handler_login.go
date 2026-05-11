@@ -73,6 +73,7 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, req *http.Request) {
 		CreatedAt:    u.CreatedAt,
 		UpdatedAt:    u.UpdatedAt,
 		Email:        u.Email,
+		IsChirpyRed:  u.IsChirpyRed,
 		Token:        token,
 		RefreshToken: refreshToken,
 	})

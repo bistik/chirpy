@@ -23,3 +23,11 @@ SET
 WHERE
     id = $3
 RETURNING *;
+
+-- name: UpdateUserToChirpyRed :execrows
+UPDATE users
+SET
+    is_chirpy_red = TRUE,
+    updated_at = NOW()
+WHERE
+    id = $1;
