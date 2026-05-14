@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/bistik/chirpy/internal/auth"
 	"github.com/google/uuid"
 )
 
@@ -18,7 +19,11 @@ func (cfg *apiConfig) handlerUpdateUserToChirpyRed(w http.ResponseWriter, req *h
 	}
 	const UserUpgraded = "user.upgraded"
 	params := parameters{}
-	err := json.NewDecoder(req.Body).Decode(&params)
+	apiKey, err := auth.GetAPIKey(req.Header)
+	if err != nil || apiKey != cfg.apiKey {
+		respondWithError(w, http.StatusUnauthorized, http.StatusText(http.StatusUnauthorized), err)
+	}
+	err = json.NewDecoder(req.Body).Decode(&params)
 	if err != nil {
 		respondWithError(w, http.StatusBadRequest, http.StatusText(http.StatusBadRequest), err)
 		return

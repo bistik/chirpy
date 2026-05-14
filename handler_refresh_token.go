@@ -17,6 +17,7 @@ func (cfg *apiConfig) handlerRefreshToken(w http.ResponseWriter, req *http.Reque
 	refreshToken, err := auth.GetBearerToken(req.Header)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Cannot retrieve bearer token", err)
+		return
 	}
 	rt, err := cfg.dbQueries.GetRefreshToken(context.Background(), refreshToken)
 	if err != nil && errors.Is(err, sql.ErrNoRows) {

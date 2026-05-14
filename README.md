@@ -14,6 +14,9 @@ PLATFORM="dev"
 
 # add secret for jwt generation
 SECRET="some-unique-string"
+
+# add polka api_key
+POLKA_KEY="f271c81ff7084ee5b99a5091b42d486e"
 ```
 
 #### Generating Secret

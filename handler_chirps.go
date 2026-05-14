@@ -3,13 +3,33 @@ package main
 import (
 	"context"
 	"net/http"
+
+	"github.com/bistik/chirpy/internal/database"
+	"github.com/google/uuid"
 )
 
 func (cfg *apiConfig) handlerChirps(w http.ResponseWriter, req *http.Request) {
-	chirps, err := cfg.dbQueries.GetChirps(context.Background())
-
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
+	authorId := req.URL.Query().Get("author_id")
+	var chirps []database.Chirp
+	var err error
+	var authorUuid uuid.UUID
+	if authorId != "" {
+		authorUuid, err = uuid.Parse(authorId)
+		if err != nil {
+			respondWithError(w, http.StatusBadRequest, http.StatusText(http.StatusBadRequest), err)
+			return
+		}
+		chirps, err = cfg.dbQueries.GetChirpsByAuthor(context.Background(), authorUuid)
+		if err != nil {
+			respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
+			return
+		}
+	} else {
+		chirps, err = cfg.dbQueries.GetChirps(context.Background())
+		if err != nil {
+			respondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
+			return
+		}
 	}
 
 	resChirps := []Chirp{}
