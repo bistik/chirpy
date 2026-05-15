@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"slices"
 
 	"github.com/bistik/chirpy/internal/database"
 	"github.com/google/uuid"
@@ -10,6 +11,11 @@ import (
 
 func (cfg *apiConfig) handlerChirps(w http.ResponseWriter, req *http.Request) {
 	authorId := req.URL.Query().Get("author_id")
+	sort := req.URL.Query().Get("sort")
+	// default to asc
+	if sort != "asc" && sort != "desc" {
+		sort = "asc"
+	}
 	var chirps []database.Chirp
 	var err error
 	var authorUuid uuid.UUID
@@ -41,6 +47,12 @@ func (cfg *apiConfig) handlerChirps(w http.ResponseWriter, req *http.Request) {
 			UpdatedAt: chirp.UpdatedAt,
 			Body:      chirp.Body,
 			UserID:    chirp.UserID,
+		})
+	}
+
+	if sort == "desc" {
+		slices.SortFunc(resChirps, func(a, b Chirp) int {
+			return b.CreatedAt.Compare(a.CreatedAt)
 		})
 	}
 
